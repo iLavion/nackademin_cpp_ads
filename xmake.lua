@@ -3,14 +3,10 @@
 add_rules("mode.debug", "mode.release")
 
 set_languages("cxx23")
-set_warnings("all", "error")
+set_warnings("all", "extra")
+add_cxxflags("-Wpedantic")
 
-target("nackademin_cpp_acs")
+target("nackademin_cpp_ads")
 set_kind("binary")
 add_includedirs("include")
-add_files(
-    "src/*.cc",
-    "src/core/*.cc",
-    "src/ads/*.cc",
-    "src/platform/posix.cc"
-)
+add_files("src/**.cc")
