@@ -1,0 +1,13 @@
+If:
+    PathMatch:
+        [
+            ".*\\.cc$",
+            ".*\\.cpp$",
+            ".*\\.cxx$",
+            ".*\\.h$",
+            ".*\\.hpp$",
+            ".*\\.hh$",
+            ".*\\.hxx$",
+        ]
+CompileFlags:
+    Add: [-x, c++, -std=c++23, -Iinclude, -I../include, -I../../include]

@@ -1,8 +1,18 @@
-# Xmake cache
 .xmake/
 build/
 
-# MacOS Cache
+*.o
+*.obj
+*.a
+*.so
+*.dylib
+*.exe
+*.out
+*.d
+compile_commands.json
+
+CMakeCache.txt
+CMakeFiles/
+cmake-build-*/
+
 .DS_Store
-
-
