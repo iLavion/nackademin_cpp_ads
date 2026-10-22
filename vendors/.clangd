@@ -1,0 +1,10 @@
+CompileFlags:
+    Add: [-w]
+
+Diagnostics:
+    Suppress: "*"
+    UnusedIncludes: None
+    MissingIncludes: None
+
+Index:
+    Background: Skip
