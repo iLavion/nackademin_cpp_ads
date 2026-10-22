@@ -6,12 +6,14 @@ TabWidth: 4
 UseTab: Never
 ColumnLimit: 100
 ContinuationIndentWidth: 4
+AccessModifierOffset: 0
+IndentAccessModifiers: true
 
 # Brackets and braces
 AlignAfterOpenBracket: BlockIndent
 BreakBeforeBraces: Attach
 AllowShortBlocksOnASingleLine: Empty
-AllowShortFunctionsOnASingleLine: Empty
+AllowShortFunctionsOnASingleLine: Inline
 AllowShortIfStatementsOnASingleLine: Never
 AllowShortLoopsOnASingleLine: false
 
@@ -27,7 +29,7 @@ AllowAllArgumentsOnNextLine: false
 
 # Alignment
 AlignConsecutiveDeclarations:
-    Enabled: true
+    Enabled: false
     AcrossEmptyLines: false
     AcrossComments: false
     AlignFunctionDeclarations: false
@@ -46,7 +48,7 @@ BreakStringLiterals: false
 
 # Pointers
 DerivePointerAlignment: false
-PointerAlignment: Right
+PointerAlignment: Left
 
 # Includes
 IncludeBlocks: Regroup
