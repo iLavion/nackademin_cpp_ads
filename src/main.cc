@@ -1,3 +1,4 @@
+#include <exception>
 #include <print>
 
 #include "app.hh"
@@ -5,13 +6,20 @@
 using namespace std;
 
 int main() {
+    CampaignStore campaigns;
+    try {
+        campaigns = CampaignStore::load();
+    } catch (const exception& error) {
+        println(stderr, "Failed to load campaigns: {}", error.what());
+        return 1;
+    }
+
     InputState* input = input_init();
     if (input == nullptr) {
         println(stderr, "Failed to initialize terminal input.");
         return 1;
     }
 
-    CampaignStore campaigns = CampaignStore::load();
     AppContext context{campaigns};
     Screen screen = Screen::Billboard;
     while (screen != Screen::Exit) {
