@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstddef>
+#include <random>
 #include <string>
 #include <vector>
 
@@ -69,10 +70,12 @@ class InputState;
 InputState* input_init();
 void input_shutdown(InputState* state);
 Key input_read();
+Key input_read_for(int timeout_ms);
 
 class AppContext {
     public:
         CampaignStore& campaigns;
+        std::mt19937 random{std::random_device{}()};
         std::size_t billboard_campaign = 0;
         std::size_t billboard_message = 0;
 };

@@ -1,16 +1,38 @@
+#include <algorithm>
+#include <chrono>
 #include <print>
+#include <random>
+#include <string>
 
 #include "app.hh"
 
 using namespace std;
 
-static void render(AppContext& context) {
+static const string kDivider(24, '=');
+
+static const char* const kReset = "\033[0m";
+static const char* const kTitleColor = "\033[36m";
+static const char* const kDividerColor = "\033[36m";
+static const char* const kNameColor = "\033[37m";
+static const char* const kMessageColor = "\033[33m";
+static const char* const kTimeColor = "\033[32m";
+static const char* const kErrorColor = "\033[31m";
+
+static void render_time(double seconds_left) {
+    print("\r{}[{:.1f}s]{}\033[K", kTimeColor, max(0.0, seconds_left), kReset);
+    ui_flush();
+}
+
+static void render(AppContext& context, double seconds_left) {
     ui_clear();
-    ui_title("Digital Ad Display");
 
     const Campaign* campaign = context.campaigns.at(context.billboard_campaign);
+
+    println("{}{}{}", kTitleColor, "Digital Ad Display", kReset);
+    println("{}{}{}", kDividerColor, kDivider, kReset);
+
     if (campaign == nullptr) {
-        println("  No campaign.");
+        println("{}No campaign.{}", kErrorColor, kReset);
         ui_flush();
         return;
     }
@@ -20,34 +42,49 @@ static void render(AppContext& context) {
         context.billboard_message = 0;
     }
 
-    print(
-        "    {}\n\n    \"{}\"\n\n    Display time: {} s\n",
-        current.name(),
-        current.message_at(context.billboard_message),
-        current.display_seconds()
-    );
-    ui_flush();
+    println("{}{}{}", kNameColor, current.name(), kReset);
+    println("{}{}{}", kMessageColor, current.message_at(context.billboard_message), kReset);
+    println("{}{}{}", kDividerColor, kDivider, kReset);
+    render_time(seconds_left);
 }
 
 static void next_ad(AppContext& context) {
-    const Campaign* campaign = context.campaigns.at(context.billboard_campaign);
-    if (campaign == nullptr) {
+    if (context.campaigns.size() == 0) {
         return;
     }
 
-    const Campaign& current = *campaign;
-    ++context.billboard_message;
-    if (context.billboard_message >= current.message_count()) {
+    context.billboard_campaign = (context.billboard_campaign + 1) % context.campaigns.size();
+
+    const Campaign* campaign = context.campaigns.at(context.billboard_campaign);
+    if (campaign == nullptr || campaign->message_count() == 0) {
         context.billboard_message = 0;
-        context.billboard_campaign = (context.billboard_campaign + 1) % context.campaigns.size();
+        return;
     }
+
+    uniform_int_distribution<size_t> messages(0, campaign->message_count() - 1);
+    context.billboard_message = messages(context.random);
 }
 
 Screen billboard_run(AppContext& context) {
-    render(context);
+    auto deadline = chrono::steady_clock::now();
+    double duration = 0.0;
+
+    auto restart = [&]() {
+        const Campaign* campaign = context.campaigns.at(context.billboard_campaign);
+        duration = campaign == nullptr ? 0.0 : static_cast<double>(campaign->display_seconds());
+        deadline = chrono::steady_clock::now()
+            + chrono::duration_cast<chrono::steady_clock::duration>(
+                       chrono::duration<double>(duration)
+            );
+    };
+
+    restart();
+    render(context, duration);
 
     for (;;) {
-        Key key = input_read();
+        bool redraw = false;
+
+        Key key = input_read_for(100);
         switch (key) {
             case Key::None:
                 break;
@@ -55,7 +92,8 @@ Screen billboard_run(AppContext& context) {
             case Key::Enter:
             case Key::Next:
                 next_ad(context);
-                render(context);
+                restart();
+                redraw = true;
                 break;
             case Key::Admin:
                 return Screen::Admin;
@@ -64,6 +102,21 @@ Screen billboard_run(AppContext& context) {
                 return Screen::Exit;
             default:
                 break;
+        }
+
+        auto now = chrono::steady_clock::now();
+        if (now >= deadline) {
+            next_ad(context);
+            restart();
+            redraw = true;
+            now = chrono::steady_clock::now();
+        }
+
+        double remaining = max(0.0, chrono::duration<double>(deadline - now).count());
+        if (redraw) {
+            render(context, remaining);
+        } else {
+            render_time(remaining);
         }
     }
 }
