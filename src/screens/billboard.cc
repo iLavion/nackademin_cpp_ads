@@ -53,7 +53,7 @@ static void next_ad(AppContext& context) {
         return;
     }
 
-    context.billboard_campaign = (context.billboard_campaign + 1) % context.campaigns.size();
+    context.billboard_campaign = context.selector.next(context.campaigns, context.random);
 
     const Campaign* campaign = context.campaigns.at(context.billboard_campaign);
     if (campaign == nullptr || campaign->message_count() == 0) {
@@ -78,6 +78,7 @@ Screen billboard_run(AppContext& context) {
             );
     };
 
+    next_ad(context);
     restart();
     render(context, duration);
 

@@ -53,6 +53,21 @@ class CampaignStore {
         std::vector<Campaign> campaigns_;
 };
 
+class AdSelector {
+    public:
+        std::size_t next(const CampaignStore& campaigns, std::mt19937& random);
+
+    private:
+        void refill(const CampaignStore& campaigns, std::mt19937& random);
+        std::size_t fallback_next(const CampaignStore& campaigns, std::mt19937& random);
+
+        std::vector<std::size_t> bag_;
+        std::size_t position_ = 0;
+        std::size_t previous_ = 0;
+        bool has_previous_ = false;
+        bool fallback_ = false;
+};
+
 enum class Key {
     None,
     Up,
@@ -74,8 +89,11 @@ Key input_read_for(int timeout_ms);
 
 class AppContext {
     public:
+        explicit AppContext(CampaignStore& campaign_store) : campaigns(campaign_store) {}
+
         CampaignStore& campaigns;
         std::mt19937 random{std::random_device{}()};
+        AdSelector selector;
         std::size_t billboard_campaign = 0;
         std::size_t billboard_message = 0;
 };
