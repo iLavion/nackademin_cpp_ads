@@ -1,0 +1,68 @@
+{
+    "customers": [
+        {
+            "id": "2f9d4a7c-1b3e-4d8f-9a60-7c5b2e1d4f83",
+            "name": "Hederlige Harrys Bilar",
+            "createdAt": "2026-12-11 21:46:30"
+        },
+        {
+            "id": "c1f618b8-d52d-4072-aadd-b48d3918f371",
+            "name": "Farmor Ankas Pajer",
+            "createdAt": "2026-12-11 21:46:31"
+        },
+        {
+            "id": "8e4b6c2a-5d7f-4a91-b3c0-d2e6f8a1c4b7",
+            "name": "Svarte Petters Svartbyggen",
+            "createdAt": "2026-12-11 21:46:32"
+        },
+        {
+            "id": "f3a7c9e1-6b2d-4e8a-9c50-1d7b3f6a2e94",
+            "name": "Långbens detektivbyrå",
+            "createdAt": "2026-12-11 21:46:33"
+        },
+        {
+            "id": "a6d2f8c4-3e91-4b7a-8c5d-0f2e6b9a1c73",
+            "name": "Reklambyråns egen annons",
+            "createdAt": "2026-12-11 21:46:34"
+        }
+    ],
+    "campaigns": [
+        {
+            "customerId": "2f9d4a7c-1b3e-4d8f-9a60-7c5b2e1d4f83",
+            "weight": 5000,
+            "displaySeconds": 20,
+            "messages": [
+                "Köp bil hos Harry",
+                "En god bilaffär (för Harry)",
+                "Hederlige Harrys Bilar"
+            ]
+        },
+        {
+            "customerId": "c1f618b8-d52d-4072-aadd-b48d3918f371",
+            "weight": 3000,
+            "displaySeconds": 20,
+            "messages": [
+                "Köp paj hos Farmor Anka",
+                "Skynda innan Mårten ätit alla pajer"
+            ]
+        },
+        {
+            "customerId": "8e4b6c2a-5d7f-4a91-b3c0-d2e6f8a1c4b7",
+            "weight": 1500,
+            "displaySeconds": 20,
+            "messages": ["Låt Petter bygga åt dig", "Bygga svart? Ring Petter"]
+        },
+        {
+            "customerId": "f3a7c9e1-6b2d-4e8a-9c50-1d7b3f6a2e94",
+            "weight": 4000,
+            "displaySeconds": 20,
+            "messages": ["Mysterier? Ring Långben", "Långben fixar biffen"]
+        },
+        {
+            "customerId": "a6d2f8c4-3e91-4b7a-8c5d-0f2e6b9a1c73",
+            "weight": 1000,
+            "displaySeconds": 20,
+            "messages": ["Synas här? IOTs Reklambyrå"]
+        }
+    ]
+}
