@@ -2,18 +2,17 @@
 
 using namespace std;
 
-static constexpr size_t kActionCount = 3;
-static constexpr size_t kBackIndex = 3;
-static constexpr size_t kItemCount = 4;
+static constexpr size_t kCustomers = 0;
+static constexpr size_t kCampaigns = 1;
+static constexpr size_t kBack = 2;
+static constexpr size_t kItemCount = 3;
 
 static Screen activate(size_t selected) {
     switch (selected) {
-        case 0:
-            return Screen::Create;
-        case 1:
-            return Screen::Edit;
-        case 2:
-            return Screen::Remove;
+        case kCustomers:
+            return Screen::Customers;
+        case kCampaigns:
+            return Screen::Campaigns;
         default:
             return Screen::Billboard;
     }
@@ -21,19 +20,13 @@ static Screen activate(size_t selected) {
 
 static void render(size_t selected) {
     ui_clear();
+
     ui_title("Admin panel");
 
-    static const char* const actions[kActionCount] = {
-        "Create",
-        "Edit",
-        "Remove",
-    };
-    for (size_t i = 0; i < kActionCount; ++i) {
-        ui_item(actions[i], i == selected);
-    }
+    ui_item("Customers", selected == kCustomers);
+    ui_item("Campaigns", selected == kCampaigns);
+    ui_item("Back", selected == kBack);
 
-    ui_space();
-    ui_item("Back", selected == kBackIndex);
     ui_flush();
 }
 

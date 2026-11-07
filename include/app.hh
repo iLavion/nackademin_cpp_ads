@@ -8,62 +8,91 @@
 enum class Screen {
     Billboard,
     Admin,
-    Create,
-    Edit,
-    Remove,
+    Customers,
+    Campaigns,
     Exit,
+};
+
+class Customer {
+    public:
+        Customer(std::string id, std::string name, std::string created_at);
+
+        const std::string& id() const { return id_; }
+        const std::string& name() const { return name_; }
+        const std::string& created_at() const { return created_at_; }
+
+    private:
+        std::string id_;
+        std::string name_;
+        std::string created_at_;
 };
 
 class Campaign {
     public:
         Campaign(
-            std::string name,
+            std::string customer_id,
             int weight,
             int display_seconds,
             std::vector<std::string> messages
         );
 
-        const std::string& name() const { return name_; }
+        const std::string& customer_id() const { return customer_id_; }
         int weight() const { return weight_; }
         int display_seconds() const { return display_seconds_; }
         std::size_t message_count() const { return messages_.size(); }
         const std::string& message_at(std::size_t index) const { return messages_.at(index); }
 
     private:
-        std::string name_;
+        std::string customer_id_;
         int weight_;
         int display_seconds_;
         std::vector<std::string> messages_;
 };
 
-class CampaignStore {
+class DataStore {
     public:
-        static CampaignStore load();
+        static DataStore load();
 
-        void add(const Campaign& campaign) { campaigns_.push_back(campaign); }
-        std::size_t size() const { return campaigns_.size(); }
-        const Campaign* at(std::size_t index) const {
+        void add_customer(const Customer& customer) { customers_.push_back(customer); }
+        void add_campaign(const Campaign& campaign) { campaigns_.push_back(campaign); }
+
+        std::size_t customer_count() const { return customers_.size(); }
+        std::size_t campaign_count() const { return campaigns_.size(); }
+
+        const Customer* customer_at(std::size_t index) const {
+            if (index >= customers_.size()) {
+                return nullptr;
+            }
+            return &customers_[index];
+        }
+
+        const Campaign* campaign_at(std::size_t index) const {
             if (index >= campaigns_.size()) {
                 return nullptr;
             }
             return &campaigns_[index];
         }
 
+        const Customer* find_customer(const std::string& id) const;
+        std::string customer_name(const std::string& id) const;
+        std::size_t customer_message_count(std::size_t index) const;
+
     private:
+        std::vector<Customer> customers_;
         std::vector<Campaign> campaigns_;
 };
 
 class AdSelector {
     public:
-        std::size_t next(const CampaignStore& campaigns, std::mt19937& random);
+        std::size_t next(const DataStore& data, std::mt19937& random);
 
     private:
-        void refill(const CampaignStore& campaigns, std::mt19937& random);
-        std::size_t fallback_next(const CampaignStore& campaigns, std::mt19937& random);
+        void refill(const DataStore& data, std::mt19937& random);
+        std::size_t fallback_next(const DataStore& data, std::mt19937& random);
 
         std::vector<std::size_t> bag_;
         std::size_t position_ = 0;
-        std::size_t previous_ = 0;
+        std::string previous_customer_;
         bool has_previous_ = false;
         bool fallback_ = false;
 };
@@ -89,9 +118,9 @@ Key input_read_for(int timeout_ms);
 
 class AppContext {
     public:
-        explicit AppContext(CampaignStore& campaign_store) : campaigns(campaign_store) {}
+        explicit AppContext(DataStore& store) : data(store) {}
 
-        CampaignStore& campaigns;
+        DataStore& data;
         std::mt19937 random{std::random_device{}()};
         AdSelector selector;
         std::size_t billboard_campaign = 0;
@@ -100,12 +129,12 @@ class AppContext {
 
 Screen billboard_run(AppContext& context);
 Screen admin_run();
-Screen create_run();
-Screen edit_run(AppContext& context);
-Screen remove_run(AppContext& context);
+Screen customers_run(AppContext& context);
+Screen campaigns_run(AppContext& context);
 
 void ui_clear();
 void ui_title(const std::string& title);
 void ui_item(const std::string& label, bool selected);
+void ui_table(const std::vector<std::vector<std::string>>& rows);
 void ui_space();
 void ui_flush();

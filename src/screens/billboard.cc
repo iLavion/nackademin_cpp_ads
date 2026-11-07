@@ -26,7 +26,7 @@ static void render_time(double seconds_left) {
 static void render(AppContext& context, double seconds_left) {
     ui_clear();
 
-    const Campaign* campaign = context.campaigns.at(context.billboard_campaign);
+    const Campaign* campaign = context.data.campaign_at(context.billboard_campaign);
 
     println("{}{}{}", kTitleColor, "Digital Ad Display", kReset);
     println("{}{}{}", kDividerColor, kDivider, kReset);
@@ -42,20 +42,20 @@ static void render(AppContext& context, double seconds_left) {
         context.billboard_message = 0;
     }
 
-    println("{}{}{}", kNameColor, current.name(), kReset);
+    println("{}{}{}", kNameColor, context.data.customer_name(current.customer_id()), kReset);
     println("{}{}{}", kMessageColor, current.message_at(context.billboard_message), kReset);
     println("{}{}{}", kDividerColor, kDivider, kReset);
     render_time(seconds_left);
 }
 
 static void next_ad(AppContext& context) {
-    if (context.campaigns.size() == 0) {
+    if (context.data.campaign_count() == 0) {
         return;
     }
 
-    context.billboard_campaign = context.selector.next(context.campaigns, context.random);
+    context.billboard_campaign = context.selector.next(context.data, context.random);
 
-    const Campaign* campaign = context.campaigns.at(context.billboard_campaign);
+    const Campaign* campaign = context.data.campaign_at(context.billboard_campaign);
     if (campaign == nullptr || campaign->message_count() == 0) {
         context.billboard_message = 0;
         return;
@@ -70,7 +70,7 @@ Screen billboard_run(AppContext& context) {
     double duration = 0.0;
 
     auto restart = [&]() {
-        const Campaign* campaign = context.campaigns.at(context.billboard_campaign);
+        const Campaign* campaign = context.data.campaign_at(context.billboard_campaign);
         duration = campaign == nullptr ? 0.0 : static_cast<double>(campaign->display_seconds());
         deadline = chrono::steady_clock::now()
             + chrono::duration_cast<chrono::steady_clock::duration>(

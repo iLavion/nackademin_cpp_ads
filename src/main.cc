@@ -6,11 +6,11 @@
 using namespace std;
 
 int main() {
-    CampaignStore campaigns;
+    DataStore data;
     try {
-        campaigns = CampaignStore::load();
+        data = DataStore::load();
     } catch (const exception& error) {
-        println(stderr, "Failed to load campaigns: {}", error.what());
+        println(stderr, "Failed to load data: {}", error.what());
         return 1;
     }
 
@@ -20,7 +20,7 @@ int main() {
         return 1;
     }
 
-    AppContext context{campaigns};
+    AppContext context{data};
     Screen screen = Screen::Billboard;
     while (screen != Screen::Exit) {
         switch (screen) {
@@ -30,14 +30,11 @@ int main() {
             case Screen::Admin:
                 screen = admin_run();
                 break;
-            case Screen::Create:
-                screen = create_run();
+            case Screen::Customers:
+                screen = customers_run(context);
                 break;
-            case Screen::Edit:
-                screen = edit_run(context);
-                break;
-            case Screen::Remove:
-                screen = remove_run(context);
+            case Screen::Campaigns:
+                screen = campaigns_run(context);
                 break;
             case Screen::Exit:
                 break;
