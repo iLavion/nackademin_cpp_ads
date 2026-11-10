@@ -21,7 +21,7 @@ class InputState {
     public:
         mutex lock;
         condition_variable ready;
-        queue<Key> keys;
+        queue<InputEvent> events;
         bool running = true;
 };
 
@@ -49,6 +49,9 @@ static Key map_key(const Term::Key& key) {
         case Term::Key::Ctrl_J:
         case Term::Key::Space:
             return Key::Enter;
+        case Term::Key::Backspace:
+        case Term::Key::Del:
+            return Key::Backspace;
         case Term::Key::Esc:
         case Term::Key::q:
         case Term::Key::Q:
@@ -66,23 +69,32 @@ static Key map_key(const Term::Key& key) {
     }
 }
 
-static Key read_term_key() {
+static InputEvent read_term_event() {
     try {
         Term::Event event = Term::read_event();
         if (event.type() != Term::Event::Type::Key) {
-            return Key::None;
+            return {};
         }
-        return map_key(Term::Key(event));
+
+        Term::Key key(event);
+        InputEvent result;
+        result.key = map_key(key);
+        if (key.isunicode() && key.value >= 0x20 && key.value != 0x7F) {
+            result.text = key.str();
+        }
+        return result;
     } catch (const Term::Exception& error) {
         println(stderr, "Terminal input error: {}", error.what());
-        return Key::Quit;
+        InputEvent result;
+        result.key = Key::Quit;
+        return result;
     }
 }
 
 static void read_loop(shared_ptr<InputState> state) {
     for (;;) {
-        Key key = read_term_key();
-        if (key == Key::None) {
+        InputEvent event = read_term_event();
+        if (event.key == Key::None && event.text.empty()) {
             continue;
         }
 
@@ -91,7 +103,7 @@ static void read_loop(shared_ptr<InputState> state) {
             if (!state->running) {
                 return;
             }
-            state->keys.push(key);
+            state->events.push(event);
         }
         state->ready.notify_one();
     }
@@ -138,41 +150,54 @@ void input_shutdown(InputState* state) {
     }
 
     print("\033[?25h");
+    fflush(stdout);
     input_state.reset();
 }
 
-Key input_read_for(int timeout_ms) {
+InputEvent input_event_for(int timeout_ms) {
     if (input_state == nullptr) {
-        return Key::None;
+        return {};
     }
 
     unique_lock guard(input_state->lock);
     bool ready = input_state->ready.wait_for(guard, chrono::milliseconds(timeout_ms), [&] {
-        return !input_state->keys.empty() || !input_state->running;
+        return !input_state->events.empty() || !input_state->running;
     });
-    if (!ready || input_state->keys.empty()) {
-        return Key::None;
+    if (!ready || input_state->events.empty()) {
+        return {};
     }
 
-    Key key = input_state->keys.front();
-    input_state->keys.pop();
-    return key;
+    InputEvent event = input_state->events.front();
+    input_state->events.pop();
+    return event;
 }
 
-Key input_read() {
+InputEvent input_event() {
     if (input_state == nullptr) {
-        return Key::Quit;
+        InputEvent event;
+        event.key = Key::Quit;
+        return event;
     }
 
     unique_lock guard(input_state->lock);
     input_state->ready.wait(guard, [&] {
-        return !input_state->keys.empty() || !input_state->running;
+        return !input_state->events.empty() || !input_state->running;
     });
-    if (input_state->keys.empty()) {
-        return Key::Quit;
+    if (input_state->events.empty()) {
+        InputEvent event;
+        event.key = Key::Quit;
+        return event;
     }
 
-    Key key = input_state->keys.front();
-    input_state->keys.pop();
-    return key;
+    InputEvent event = input_state->events.front();
+    input_state->events.pop();
+    return event;
+}
+
+Key input_read_for(int timeout_ms) {
+    return input_event_for(timeout_ms).key;
+}
+
+Key input_read() {
+    return input_event().key;
 }

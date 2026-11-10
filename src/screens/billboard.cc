@@ -32,7 +32,7 @@ static void render(AppContext& context, double seconds_left) {
     println("{}{}{}", kDividerColor, kDivider, kReset);
 
     if (campaign == nullptr) {
-        println("{}No campaign.{}", kErrorColor, kReset);
+        println("{}No campaigns are available at the moment.{}", kErrorColor, kReset);
         ui_flush();
         return;
     }

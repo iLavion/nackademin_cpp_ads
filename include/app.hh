@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstddef>
+#include <optional>
 #include <random>
 #include <string>
 #include <vector>
@@ -55,6 +56,11 @@ class DataStore {
 
         void add_customer(const Customer& customer) { customers_.push_back(customer); }
         void add_campaign(const Campaign& campaign) { campaigns_.push_back(campaign); }
+        void create_customer(const std::string& name, std::mt19937& random);
+        void update_customer(std::size_t index, const std::string& name);
+        void remove_customer(std::size_t index);
+        bool customer_has_campaigns(const std::string& id) const;
+        void save() const;
 
         std::size_t customer_count() const { return customers_.size(); }
         std::size_t campaign_count() const { return campaigns_.size(); }
@@ -80,6 +86,7 @@ class DataStore {
     private:
         std::vector<Customer> customers_;
         std::vector<Campaign> campaigns_;
+        std::string data_path_;
 };
 
 class AdSelector {
@@ -104,15 +111,23 @@ enum class Key {
     Left,
     Right,
     Enter,
+    Backspace,
     Back,
     Next,
     Admin,
     Quit,
 };
 
+struct InputEvent {
+        Key key = Key::None;
+        std::string text;
+};
+
 class InputState;
 InputState* input_init();
 void input_shutdown(InputState* state);
+InputEvent input_event();
+InputEvent input_event_for(int timeout_ms);
 Key input_read();
 Key input_read_for(int timeout_ms);
 
@@ -136,5 +151,9 @@ void ui_clear();
 void ui_title(const std::string& title);
 void ui_item(const std::string& label, bool selected);
 void ui_table(const std::vector<std::vector<std::string>>& rows);
+std::optional<std::string>
+ui_text_editor(const std::string& title, const std::string& label, const std::string& initial = "");
+bool ui_confirm(const std::string& title, const std::string& question);
+void ui_error(const std::string& message);
 void ui_space();
 void ui_flush();
