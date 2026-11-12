@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <chrono>
+#include <optional>
 #include <print>
 #include <random>
 #include <string>
@@ -31,7 +32,7 @@ static void render(AppContext& context, double seconds_left) {
     println("{}{}{}", kTitleColor, "Digital Ad Display", kReset);
     println("{}{}{}", kDividerColor, kDivider, kReset);
 
-    if (campaign == nullptr) {
+    if (campaign == nullptr || campaign->message_count() == 0) {
         println("{}No campaigns are available at the moment.{}", kErrorColor, kReset);
         ui_flush();
         return;
@@ -48,25 +49,29 @@ static void render(AppContext& context, double seconds_left) {
     render_time(seconds_left);
 }
 
-static void next_ad(AppContext& context) {
-    if (context.data.campaign_count() == 0) {
-        return;
+static bool next_ad(AppContext& context) {
+    optional<size_t> next = context.selector.next(context.data, context.random);
+    if (!next) {
+        context.billboard_campaign = context.data.campaign_count();
+        context.billboard_message = 0;
+        return false;
     }
 
-    context.billboard_campaign = context.selector.next(context.data, context.random);
+    context.billboard_campaign = *next;
 
     const Campaign* campaign = context.data.campaign_at(context.billboard_campaign);
     if (campaign == nullptr || campaign->message_count() == 0) {
         context.billboard_message = 0;
-        return;
+        return false;
     }
 
     uniform_int_distribution<size_t> messages(0, campaign->message_count() - 1);
     context.billboard_message = messages(context.random);
+    return true;
 }
 
 Screen billboard_run(AppContext& context) {
-    auto deadline = chrono::steady_clock::now();
+    chrono::steady_clock::time_point deadline = chrono::steady_clock::now();
     double duration = 0.0;
 
     auto restart = [&]() {
@@ -78,7 +83,7 @@ Screen billboard_run(AppContext& context) {
             );
     };
 
-    next_ad(context);
+    bool playing = next_ad(context);
     restart();
     render(context, duration);
 
@@ -92,7 +97,7 @@ Screen billboard_run(AppContext& context) {
             case Key::Right:
             case Key::Enter:
             case Key::Next:
-                next_ad(context);
+                playing = next_ad(context);
                 restart();
                 redraw = true;
                 break;
@@ -105,12 +110,19 @@ Screen billboard_run(AppContext& context) {
                 break;
         }
 
-        auto now = chrono::steady_clock::now();
-        if (now >= deadline) {
-            next_ad(context);
+        chrono::steady_clock::time_point now = chrono::steady_clock::now();
+        if (playing && now >= deadline) {
+            playing = next_ad(context);
             restart();
             redraw = true;
             now = chrono::steady_clock::now();
+        }
+
+        if (!playing) {
+            if (redraw) {
+                render(context, 0.0);
+            }
+            continue;
         }
 
         double remaining = max(0.0, chrono::duration<double>(deadline - now).count());

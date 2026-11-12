@@ -59,6 +59,8 @@ class DataStore {
         void create_customer(const std::string& name, std::mt19937& random);
         void update_customer(std::size_t index, const std::string& name);
         void remove_customer(std::size_t index);
+        void update_campaign(std::size_t index, const Campaign& campaign);
+        void remove_campaign(std::size_t index);
         bool customer_has_campaigns(const std::string& id) const;
         void save() const;
 
@@ -91,11 +93,12 @@ class DataStore {
 
 class AdSelector {
     public:
-        std::size_t next(const DataStore& data, std::mt19937& random);
+        void reset();
+        std::optional<std::size_t> next(const DataStore& data, std::mt19937& random);
 
     private:
         void refill(const DataStore& data, std::mt19937& random);
-        std::size_t fallback_next(const DataStore& data, std::mt19937& random);
+        std::optional<std::size_t> fallback_next(const DataStore& data, std::mt19937& random);
 
         std::vector<std::size_t> bag_;
         std::size_t position_ = 0;
@@ -150,9 +153,14 @@ Screen campaigns_run(AppContext& context);
 void ui_clear();
 void ui_title(const std::string& title);
 void ui_item(const std::string& label, bool selected);
+std::optional<std::size_t>
+ui_select(const std::string& title, const std::vector<std::string>& labels);
+std::vector<std::string> ui_columns(const std::vector<std::vector<std::string>>& rows);
 void ui_table(const std::vector<std::vector<std::string>>& rows);
 std::optional<std::string>
 ui_text_editor(const std::string& title, const std::string& label, const std::string& initial = "");
+std::optional<int>
+ui_number(const std::string& title, const std::string& label, const std::string& initial = "");
 bool ui_confirm(const std::string& title, const std::string& question);
 void ui_error(const std::string& message);
 void ui_space();

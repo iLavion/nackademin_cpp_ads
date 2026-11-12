@@ -1,13 +1,23 @@
 #include <algorithm>
 #include <numeric>
+#include <optional>
 #include <random>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 #include "app.hh"
 
 using namespace std;
+
+void AdSelector::reset() {
+    bag_.clear();
+    position_ = 0;
+    previous_customer_.clear();
+    has_previous_ = false;
+    fallback_ = false;
+}
 
 static int
 max_customer_remaining(const vector<int>& remaining, const vector<string>& customer_ids) {
@@ -25,6 +35,43 @@ max_customer_remaining(const vector<int>& remaining, const vector<string>& custo
     return largest;
 }
 
+static optional<size_t>
+weighted_next(const DataStore& data, mt19937& random, const string& excluded_customer) {
+    int total = 0;
+    for (size_t i = 0; i < data.campaign_count(); ++i) {
+        const Campaign* campaign = data.campaign_at(i);
+        if (campaign == nullptr || campaign->message_count() == 0) {
+            continue;
+        }
+        if (!excluded_customer.empty() && campaign->customer_id() == excluded_customer) {
+            continue;
+        }
+        total += campaign->weight();
+    }
+
+    if (total <= 0) {
+        return nullopt;
+    }
+
+    uniform_int_distribution<int> pick(1, total);
+    int value = pick(random);
+    for (size_t i = 0; i < data.campaign_count(); ++i) {
+        const Campaign* campaign = data.campaign_at(i);
+        if (campaign == nullptr || campaign->message_count() == 0) {
+            continue;
+        }
+        if (!excluded_customer.empty() && campaign->customer_id() == excluded_customer) {
+            continue;
+        }
+        value -= campaign->weight();
+        if (value <= 0) {
+            return i;
+        }
+    }
+
+    return nullopt;
+}
+
 void AdSelector::refill(const DataStore& data, mt19937& random) {
     bag_.clear();
     position_ = 0;
@@ -33,7 +80,7 @@ void AdSelector::refill(const DataStore& data, mt19937& random) {
     int divisor = 0;
     for (size_t i = 0; i < data.campaign_count(); ++i) {
         const Campaign* campaign = data.campaign_at(i);
-        if (campaign == nullptr) {
+        if (campaign == nullptr || campaign->message_count() == 0) {
             continue;
         }
         divisor = divisor == 0 ? campaign->weight() : gcd(divisor, campaign->weight());
@@ -47,7 +94,7 @@ void AdSelector::refill(const DataStore& data, mt19937& random) {
     size_t total = 0;
     for (size_t i = 0; i < data.campaign_count(); ++i) {
         const Campaign* campaign = data.campaign_at(i);
-        if (campaign == nullptr) {
+        if (campaign == nullptr || campaign->message_count() == 0) {
             continue;
         }
         remaining[i] = campaign->weight() / divisor;
@@ -99,50 +146,38 @@ void AdSelector::refill(const DataStore& data, mt19937& random) {
     }
 }
 
-size_t AdSelector::fallback_next(const DataStore& data, mt19937& random) {
-    int total = 0;
-    for (size_t i = 0; i < data.campaign_count(); ++i) {
-        const Campaign* campaign = data.campaign_at(i);
-        if (campaign == nullptr) {
-            continue;
-        }
-        if (has_previous_ && campaign->customer_id() == previous_customer_) {
-            continue;
-        }
-        total += campaign->weight();
-    }
-
-    if (total <= 0) {
-        return 0;
-    }
-
-    uniform_int_distribution<int> pick(1, total);
-    int value = pick(random);
-    for (size_t i = 0; i < data.campaign_count(); ++i) {
-        const Campaign* campaign = data.campaign_at(i);
-        if (campaign == nullptr
-            || (has_previous_ && campaign->customer_id() == previous_customer_)) {
-            continue;
-        }
-        value -= campaign->weight();
-        if (value <= 0) {
-            previous_customer_ = campaign->customer_id();
-            has_previous_ = true;
-            return i;
-        }
-    }
-
-    return 0;
-}
-
-size_t AdSelector::next(const DataStore& data, mt19937& random) {
-    if (data.campaign_count() <= 1) {
-        const Campaign* campaign = data.campaign_at(0);
+optional<size_t> AdSelector::fallback_next(const DataStore& data, mt19937& random) {
+    optional<size_t> chosen = weighted_next(data, random, has_previous_ ? previous_customer_ : "");
+    if (chosen) {
+        const Campaign* campaign = data.campaign_at(*chosen);
         if (campaign != nullptr) {
             previous_customer_ = campaign->customer_id();
             has_previous_ = true;
         }
-        return 0;
+    }
+    return chosen;
+}
+
+optional<size_t> AdSelector::next(const DataStore& data, mt19937& random) {
+    unordered_set<string> customers;
+    for (size_t i = 0; i < data.campaign_count(); ++i) {
+        const Campaign* campaign = data.campaign_at(i);
+        if (campaign != nullptr && campaign->message_count() > 0) {
+            customers.insert(campaign->customer_id());
+        }
+    }
+
+    if (customers.empty()) {
+        return nullopt;
+    }
+
+    if (customers.size() == 1) {
+        optional<size_t> chosen = weighted_next(data, random, "");
+        if (chosen) {
+            previous_customer_ = data.campaign_at(*chosen)->customer_id();
+            has_previous_ = true;
+        }
+        return chosen;
     }
 
     if (fallback_) {
@@ -156,7 +191,7 @@ size_t AdSelector::next(const DataStore& data, mt19937& random) {
         }
     }
     if (bag_.empty()) {
-        return 0;
+        return nullopt;
     }
 
     size_t chosen = bag_[position_++];

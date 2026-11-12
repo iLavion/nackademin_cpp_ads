@@ -1,3 +1,5 @@
+#include <cstdio>
+#include <cstdlib>
 #include <exception>
 #include <print>
 
@@ -43,5 +45,6 @@ int main() {
 
     ui_clear();
     input_shutdown(input);
-    return 0;
+    fflush(stdout);
+    _Exit(0);
 }

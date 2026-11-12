@@ -51,47 +51,14 @@ static void render(AppContext& context, size_t selected) {
 }
 
 static optional<size_t> select_customer(AppContext& context, const string& title) {
-    size_t count = context.data.customer_count();
-    if (count == 0) {
-        return nullopt;
-    }
-
-    size_t selected = 0;
-    for (;;) {
-        ui_clear();
-        ui_title(title);
-
-        for (size_t i = 0; i < count; ++i) {
-            const Customer* customer = context.data.customer_at(i);
-            if (customer != nullptr) {
-                ui_item(customer->name(), i == selected);
-            }
-        }
-
-        ui_space();
-        ui_item("Back", selected == count);
-        ui_flush();
-
-        Key key = input_read();
-        switch (key) {
-            case Key::Up:
-                selected = (selected + count) % (count + 1);
-                break;
-            case Key::Down:
-                selected = (selected + 1) % (count + 1);
-                break;
-            case Key::Enter:
-                if (selected == count) {
-                    return nullopt;
-                }
-                return selected;
-            case Key::Back:
-            case Key::Quit:
-                return nullopt;
-            default:
-                break;
+    vector<string> labels;
+    for (size_t i = 0; i < context.data.customer_count(); ++i) {
+        const Customer* customer = context.data.customer_at(i);
+        if (customer != nullptr) {
+            labels.push_back(customer->name());
         }
     }
+    return ui_select(title, labels);
 }
 
 static void create_customer(AppContext& context) {
@@ -166,6 +133,7 @@ static void remove_customer(AppContext& context) {
 
     try {
         context.data.remove_customer(*index);
+        context.selector.reset();
         context.data.save();
     } catch (const exception& error) {
         ui_error(error.what());

@@ -49,9 +49,6 @@ Campaign::Campaign(
     if (display_seconds_ <= 0) {
         throw invalid_argument("display time must be greater than zero");
     }
-    if (messages_.empty()) {
-        throw invalid_argument("campaign must have at least one message");
-    }
     for (const string& message : messages_) {
         if (message.empty()) {
             throw invalid_argument("campaign messages must not be empty");
@@ -144,6 +141,20 @@ void DataStore::remove_customer(size_t index) {
         campaigns_.end()
     );
     customers_.erase(customers_.begin() + static_cast<ptrdiff_t>(index));
+}
+
+void DataStore::update_campaign(size_t index, const Campaign& campaign) {
+    if (index >= campaigns_.size()) {
+        throw out_of_range("campaign index out of range");
+    }
+    campaigns_[index] = campaign;
+}
+
+void DataStore::remove_campaign(size_t index) {
+    if (index >= campaigns_.size()) {
+        throw out_of_range("campaign index out of range");
+    }
+    campaigns_.erase(campaigns_.begin() + static_cast<ptrdiff_t>(index));
 }
 
 bool DataStore::customer_has_campaigns(const string& id) const {

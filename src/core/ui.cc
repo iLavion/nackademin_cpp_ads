@@ -1,6 +1,8 @@
 #include <algorithm>
+#include <charconv>
 #include <cstdio>
 #include <print>
+#include <system_error>
 
 #include "app.hh"
 
@@ -31,6 +33,47 @@ void ui_item(const string& label, bool selected) {
     }
 }
 
+optional<size_t> ui_select(const string& title, const vector<string>& labels) {
+    if (labels.empty()) {
+        return nullopt;
+    }
+
+    size_t count = labels.size();
+    size_t selected = 0;
+    for (;;) {
+        ui_clear();
+        ui_title(title);
+
+        for (size_t i = 0; i < count; ++i) {
+            ui_item(labels[i], i == selected);
+        }
+
+        ui_space();
+        ui_item("Back", selected == count);
+        ui_flush();
+
+        Key key = input_read();
+        switch (key) {
+            case Key::Up:
+                selected = (selected + count) % (count + 1);
+                break;
+            case Key::Down:
+                selected = (selected + 1) % (count + 1);
+                break;
+            case Key::Enter:
+                if (selected == count) {
+                    return nullopt;
+                }
+                return selected;
+            case Key::Back:
+            case Key::Quit:
+                return nullopt;
+            default:
+                break;
+        }
+    }
+}
+
 static size_t display_width(const string& text) {
     size_t width = 0;
     for (char value : text) {
@@ -42,7 +85,7 @@ static size_t display_width(const string& text) {
     return width;
 }
 
-void ui_table(const vector<vector<string>>& rows) {
+vector<string> ui_columns(const vector<vector<string>>& rows) {
     size_t columns = 0;
     for (const vector<string>& row : rows) {
         columns = max(columns, row.size());
@@ -55,8 +98,9 @@ void ui_table(const vector<vector<string>>& rows) {
         }
     }
 
+    vector<string> lines;
     for (const vector<string>& row : rows) {
-        string line = "    - ";
+        string line;
         for (size_t column = 0; column < columns; ++column) {
             string cell = column < row.size() ? row[column] : "";
             line += cell;
@@ -65,7 +109,14 @@ void ui_table(const vector<vector<string>>& rows) {
                 line += " | ";
             }
         }
-        println("{}", line);
+        lines.push_back(line);
+    }
+    return lines;
+}
+
+void ui_table(const vector<vector<string>>& rows) {
+    for (const string& line : ui_columns(rows)) {
+        println("    - {}", line);
     }
 }
 
@@ -163,6 +214,35 @@ optional<string> ui_text_editor(const string& title, const string& label, const 
                 break;
             }
         }
+    }
+}
+
+static optional<int> parse_number(const string& text) {
+    int value = 0;
+    const char* begin = text.data();
+    const char* end = begin + text.size();
+    from_chars_result result = from_chars(begin, end, value);
+    if (result.ec != errc{} || result.ptr != end || value <= 0) {
+        return nullopt;
+    }
+    return value;
+}
+
+optional<int> ui_number(const string& title, const string& label, const string& initial) {
+    string text = initial;
+    for (;;) {
+        optional<string> input = ui_text_editor(title, label, text);
+        if (!input) {
+            return nullopt;
+        }
+
+        optional<int> value = parse_number(*input);
+        if (value) {
+            return value;
+        }
+
+        text = *input;
+        ui_error("Enter a whole number greater than zero.");
     }
 }
 
