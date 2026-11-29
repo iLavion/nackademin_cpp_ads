@@ -4,6 +4,7 @@
 #include <optional>
 #include <random>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 enum class Screen {
@@ -11,6 +12,8 @@ enum class Screen {
     Admin,
     Customers,
     Campaigns,
+    Statistics,
+    Options,
     Exit,
 };
 
@@ -50,6 +53,18 @@ class Campaign {
         std::vector<std::string> messages_;
 };
 
+class Statistics {
+    public:
+        void record(const std::string& customer_id);
+        std::size_t count(const std::string& customer_id) const;
+        std::size_t total() const { return total_; }
+        void reset();
+
+    private:
+        std::unordered_map<std::string, std::size_t> counts_;
+        std::size_t total_ = 0;
+};
+
 class DataStore {
     public:
         static DataStore load();
@@ -63,6 +78,7 @@ class DataStore {
         void remove_campaign(std::size_t index);
         bool customer_has_campaigns(const std::string& id) const;
         void save() const;
+        void reset();
 
         std::size_t customer_count() const { return customers_.size(); }
         std::size_t campaign_count() const { return campaigns_.size(); }
@@ -141,14 +157,19 @@ class AppContext {
         DataStore& data;
         std::mt19937 random{std::random_device{}()};
         AdSelector selector;
+        Statistics statistics;
         std::size_t billboard_campaign = 0;
         std::size_t billboard_message = 0;
 };
+
+bool select_next(AppContext& context);
 
 Screen billboard_run(AppContext& context);
 Screen admin_run();
 Screen customers_run(AppContext& context);
 Screen campaigns_run(AppContext& context);
+Screen statistics_run(AppContext& context);
+Screen options_run(AppContext& context);
 
 void ui_clear();
 void ui_title(const std::string& title);

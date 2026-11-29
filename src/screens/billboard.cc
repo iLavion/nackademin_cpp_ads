@@ -1,8 +1,6 @@
 #include <algorithm>
 #include <chrono>
-#include <optional>
 #include <print>
-#include <random>
 #include <string>
 
 #include "app.hh"
@@ -49,27 +47,6 @@ static void render(AppContext& context, double seconds_left) {
     render_time(seconds_left);
 }
 
-static bool next_ad(AppContext& context) {
-    optional<size_t> next = context.selector.next(context.data, context.random);
-    if (!next) {
-        context.billboard_campaign = context.data.campaign_count();
-        context.billboard_message = 0;
-        return false;
-    }
-
-    context.billboard_campaign = *next;
-
-    const Campaign* campaign = context.data.campaign_at(context.billboard_campaign);
-    if (campaign == nullptr || campaign->message_count() == 0) {
-        context.billboard_message = 0;
-        return false;
-    }
-
-    uniform_int_distribution<size_t> messages(0, campaign->message_count() - 1);
-    context.billboard_message = messages(context.random);
-    return true;
-}
-
 Screen billboard_run(AppContext& context) {
     chrono::steady_clock::time_point deadline = chrono::steady_clock::now();
     double duration = 0.0;
@@ -83,7 +60,7 @@ Screen billboard_run(AppContext& context) {
             );
     };
 
-    bool playing = next_ad(context);
+    bool playing = select_next(context);
     restart();
     render(context, duration);
 
@@ -97,7 +74,7 @@ Screen billboard_run(AppContext& context) {
             case Key::Right:
             case Key::Enter:
             case Key::Next:
-                playing = next_ad(context);
+                playing = select_next(context);
                 restart();
                 redraw = true;
                 break;
@@ -112,7 +89,7 @@ Screen billboard_run(AppContext& context) {
 
         chrono::steady_clock::time_point now = chrono::steady_clock::now();
         if (playing && now >= deadline) {
-            playing = next_ad(context);
+            playing = select_next(context);
             restart();
             redraw = true;
             now = chrono::steady_clock::now();

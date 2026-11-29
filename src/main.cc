@@ -38,6 +38,12 @@ int main() {
             case Screen::Campaigns:
                 screen = campaigns_run(context);
                 break;
+            case Screen::Statistics:
+                screen = statistics_run(context);
+                break;
+            case Screen::Options:
+                screen = options_run(context);
+                break;
             case Screen::Exit:
                 break;
         }

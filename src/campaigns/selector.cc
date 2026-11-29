@@ -202,3 +202,25 @@ optional<size_t> AdSelector::next(const DataStore& data, mt19937& random) {
     }
     return chosen;
 }
+
+bool select_next(AppContext& context) {
+    optional<size_t> next = context.selector.next(context.data, context.random);
+    if (!next) {
+        context.billboard_campaign = context.data.campaign_count();
+        context.billboard_message = 0;
+        return false;
+    }
+
+    context.billboard_campaign = *next;
+
+    const Campaign* campaign = context.data.campaign_at(context.billboard_campaign);
+    if (campaign == nullptr || campaign->message_count() == 0) {
+        context.billboard_message = 0;
+        return false;
+    }
+
+    uniform_int_distribution<size_t> messages(0, campaign->message_count() - 1);
+    context.billboard_message = messages(context.random);
+    context.statistics.record(campaign->customer_id());
+    return true;
+}

@@ -302,6 +302,20 @@ static DataStore load_file(const fs::path& path) {
     }
 }
 
+void DataStore::reset() {
+    fs::path seed_path = find_seed_file(executable_directory());
+    DataStore fresh = load_file(seed_path);
+
+    error_code error;
+    fs::copy_file(seed_path, fs::path(data_path_), fs::copy_options::overwrite_existing, error);
+    if (error) {
+        throw runtime_error("could not reset " + data_path_ + ": " + error.message());
+    }
+
+    fresh.data_path_ = data_path_;
+    *this = std::move(fresh);
+}
+
 DataStore DataStore::load() {
     fs::path executable_dir = executable_directory();
 
