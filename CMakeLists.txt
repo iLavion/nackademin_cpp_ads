@@ -27,3 +27,19 @@ file(GLOB_RECURSE ADS_SOURCES CONFIGURE_DEPENDS
 add_executable(nackademin_cpp_ads ${ADS_SOURCES})
 target_include_directories(nackademin_cpp_ads PRIVATE include)
 target_link_libraries(nackademin_cpp_ads PRIVATE cpp-terminal)
+
+set(ADS_DOMAIN_SOURCES
+    src/campaigns/campaigns.cc
+    src/campaigns/selector.cc
+    src/campaigns/statistics.cc
+)
+
+enable_testing()
+
+file(GLOB TEST_SOURCES CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/*.cc"
+)
+
+add_executable(tests ${TEST_SOURCES} ${ADS_DOMAIN_SOURCES})
+target_include_directories(tests PRIVATE include)
+add_test(NAME tests COMMAND tests)
